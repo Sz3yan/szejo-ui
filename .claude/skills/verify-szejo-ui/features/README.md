@@ -34,3 +34,5 @@ Each feature file starts with an H1 and one paragraph on what a consumer gets, t
 - [Tokens](./tokens.md): `tokens.css`, the custom properties every app's look is built from.
 - [Fonts](./fonts.md): Inter Tight as a variable WOFF2 per script subset.
 - [Consumer look](./consumer-look.md): proof that a consumer built with the change looks as it does today.
+- [Pieces](./pieces.md): `szejo.css`, the `sz-` classes the apps share.
+- [Tailwind preset](./tailwind-preset.md): `tailwind-preset.js`, the tokens as a Tailwind 3 theme.
