@@ -1,14 +1,18 @@
 {
   "name": "szejo-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Design tokens and the Inter Tight font for SZEJO apps, copied from the sz3yan.com portfolio.",
+  "description": "Design tokens, the Inter Tight font, shared CSS pieces and a Tailwind preset for SZEJO apps, lifted from the sz3yan.com portfolio.",
   "exports": {
     "./tokens.css": "./tokens.css",
-    "./fonts/inter-tight.css": "./fonts/inter-tight.css"
+    "./fonts/inter-tight.css": "./fonts/inter-tight.css",
+    "./szejo.css": "./szejo.css",
+    "./tailwind-preset.js": "./tailwind-preset.js"
   },
   "files": [
     "tokens.css",
-    "fonts"
+    "fonts",
+    "szejo.css",
+    "tailwind-preset.js"
   ]
 }
