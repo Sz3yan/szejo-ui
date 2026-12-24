@@ -1,0 +1,14 @@
+{
+  "name": "szejo-ui",
+  "repo": "Sz3yan/szejo-ui",
+  "visibility": "public",
+  "default_branch": "main",
+  "kind": "ui-package",
+  "commands": {
+    "check": ".szejo/bin/szejo check",
+    "gate": ".szejo/bin/szejo gate",
+    "shots": ".szejo/bin/szejo shots",
+    "merge": ".szejo/bin/szejo merge",
+    "env": ".szejo/bin/szejo env check"
+  }
+}
