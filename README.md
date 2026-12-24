@@ -20,12 +20,11 @@ Add szejo-ui as a git dependency pinned to a tag:
 "szejo-ui": "github:Sz3yan/szejo-ui#v0.2.0"
 ```
 
-Import the font and the tokens once, before your own styles, and the pieces after your own resets:
+Import the font and the tokens once, before your own styles. Put your own resets between the tokens and the pieces:
 
 ```css
 @import 'szejo-ui/fonts/inter-tight.css';
 @import 'szejo-ui/tokens.css';
-/* your resets */
 @import 'szejo-ui/szejo.css';
 ```
 
@@ -69,8 +68,8 @@ The portfolio imports szejo-ui, so a change here is checked by building the port
 
 ```sh
 S=.claude/skills/verify-szejo-ui/scripts
-node $S/check.mjs .                                        # exports ship, var()s defined, fonts parse
-$S/consumer.sh "$(git rev-parse HEAD)" "$PORTFOLIO" <ref> "$OUT"  # install with SSH off, check, build
+node $S/check.mjs .
+$S/consumer.sh "$(git rev-parse HEAD)" "$PORTFOLIO" <ref> "$OUT"
 ```
 
 `<ref>` is the portfolio branch that uses the change. Then the portfolio's own verify skill compares that build with

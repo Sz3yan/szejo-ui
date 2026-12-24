@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Package checks for szejo-ui, with no dependencies. Usage: node check.mjs [szejo-ui-dir]
-// - every export in package.json is a file `npm pack` ships;
-// - every var(--x) without a fallback, in the CSS and the Tailwind preset, is defined in tokens.css or is one the app
-//   sets (APP_VARS);
-// - every @font-face url is a shipped file, and that file is a WOFF2 whose name table carries the declared family and
-//   whose wght axis covers the declared font-weight range.
-// Exit 0 all ok, 1 a FAIL.
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname, resolve } from 'node:path';
@@ -59,8 +52,6 @@ for (const file of [...shipped].filter((f) => /\.(css|js)$/.test(f))) {
 }
 process.exit(fails ? 1 : 0);
 
-// Reads a WOFF2 the way a browser must before it can draw with it: header, table directory, the brotli stream,
-// then the name table (family) and the fvar table (axes).
 function woff2(buf) {
   if (buf.toString('latin1', 0, 4) !== 'wOF2') throw new Error('not WOFF2');
   const numTables = buf.readUInt16BE(12);

@@ -17,9 +17,9 @@ subsets a page uses.
 ## Driving it with check.mjs and the consumer
 
 ```sh
-node $S/check.mjs .            # one line per file: "WOFF2, family "Inter Tight", wght 100-900, N glyphs"
+node $S/check.mjs .
 $P/drive.sh "$OUT/consumer" "$OUT"
-grep woff2 "$OUT/drive.txt"    # each subset the page links: 200, font/woff2, wOF2 magic, immutable cache
+grep woff2 "$OUT/drive.txt"
 ```
 
 Pass: every font line `ok`, and every woff2 line in `drive.txt` `PASS`. `check.mjs` reads each file the way a browser

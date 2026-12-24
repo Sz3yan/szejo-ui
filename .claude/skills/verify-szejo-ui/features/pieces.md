@@ -20,7 +20,7 @@ In the portfolio: the nav pills, the ask box and its answers on `/`, and the cha
 ## Driving it with check.mjs and the consumer
 
 ```sh
-node $S/check.mjs .            # "szejo.css: every var() it reads is defined" (only --tint may come from the app)
+node $S/check.mjs .
 $S/consumer.sh "$HEAD_SHA" "$PORTFOLIO" <consumer branch that uses the classes> "$OUT"
 $P/drive.sh "$OUT/consumer" "$OUT"
 (cd "$PORTFOLIO" && $P/build-base.sh production "$OUT/base")

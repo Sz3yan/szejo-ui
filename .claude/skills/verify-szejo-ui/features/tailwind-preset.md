@@ -19,7 +19,7 @@ Until a consumer builds with it, compile one utility per preset key with a Tailw
 (Atlas's `atlas-ui`, installed with `GIT_SSH_COMMAND=false npm ci` in a throwaway worktree):
 
 ```sh
-node $S/check.mjs .            # "tailwind-preset.js: every var() it reads is defined"
+node $S/check.mjs .
 printf '@tailwind utilities;\n' > in.css
 echo "module.exports = { presets: [require('$PWD/tailwind-preset.js')], content: ['./content.html'] }" > tw.config.cjs
 <atlas-ui>/node_modules/.bin/tailwindcss -c tw.config.cjs -i in.css -o "$OUT/tailwind-out.css"

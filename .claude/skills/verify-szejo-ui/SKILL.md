@@ -21,7 +21,7 @@ nothing in the second list applies.
 | 2 | `$S/consumer.sh <head> <portfolio> <ref> "$OUT"` | `0 FAIL`: `npm ci` with SSH disabled, installed files equal the commit, every export resolves, the consumer's `npm run check` and `npm run build` pass |
 | 3 | the consumer's `drive.sh` on `$OUT/consumer` | `0 FAIL`: pages, CSS and fonts served with the right types under the CSP |
 | 4 | `diff -r` of the consumer's production build and `$OUT/consumer/dist`, else the consumer's `parity.mjs` | empty diff, or `parity: same look` |
-| 5 | the consumer's `npm test` and `npm run shots` | pass; only where Playwright's Chromium is installed. Otherwise write "not run: no browser" |
+| 5 | the consumer's `npm test` and `npm run shots` | pass; only where Playwright's Chromium is installed. Otherwise write "not run: no browser"; `.szejo/bin/szejo check` then fails unless `--local`, and it fails on any skipped or flaky test |
 
 `<ref>` is the consumer branch that uses the change (the consumer PR stacked on it), or the consumer's `production`
 when the change only edits files the consumer already imports. `consumer.sh` moves the pin to `<head>` if the branch
@@ -41,13 +41,16 @@ Always waits for sy, whatever the rows say:
 S=.claude/skills/verify-szejo-ui/scripts
 HEAD_SHA=$(git rev-parse HEAD)
 OUT=${VERIFY_OUT:-$HOME/verify-evidence}/szejo-ui/$(date -u +%Y%m%dT%H%M%SZ)-${HEAD_SHA:0:7}
-PORTFOLIO=/path/to/a/portfolio/clone        # its origin is Sz3yan/portfolio
-P=$PORTFOLIO/.claude/skills/verify-portfolio/scripts   # the consumer's own verify skill, with node_modules beside it
+PORTFOLIO=/path/to/a/portfolio/clone
+P=$PORTFOLIO/.claude/skills/verify-portfolio/scripts
 mkdir -p "$OUT"
 $S/doctor.sh | tee "$OUT/doctor.txt"
 node $S/check.mjs . | tee "$OUT/check.txt"
-$S/consumer.sh "$HEAD_SHA" "$PORTFOLIO" production "$OUT"    # or the consumer PR's branch
+$S/consumer.sh "$HEAD_SHA" "$PORTFOLIO" production "$OUT"
 ```
+
+`PORTFOLIO` is a clone whose origin is Sz3yan/portfolio, and `P` is that consumer's own verify skill, with
+`node_modules` beside it. To verify a stacked consumer PR, give `consumer.sh` its branch in place of `production`.
 
 Ready means `doctor.sh` prints no `FAIL`: above all, GitHub serves the head commit's tarball, or no consumer can
 install it. Push first.
@@ -64,11 +67,13 @@ Read `features/README.md`, then the feature you are proving. After `consumer.sh`
 skill (see the portfolio's `.claude/skills/verify-portfolio/SKILL.md`):
 
 ```sh
-$P/drive.sh "$OUT/consumer" "$OUT"                               # row 3; writes $OUT/drive.txt
-(cd "$PORTFOLIO" && $P/build-base.sh production "$OUT/base")     # what visitors get today
+$P/drive.sh "$OUT/consumer" "$OUT"
+(cd "$PORTFOLIO" && $P/build-base.sh production "$OUT/base")
 diff -r "$OUT/base/dist" "$OUT/consumer/dist" > "$OUT/diff-r.txt" && echo BYTE-IDENTICAL
 node $P/parity.mjs "$OUT/base/dist" "$OUT/consumer/dist" [--rename old=new ...] 2>&1 | tee "$OUT/parity.txt"
 ```
+
+`drive.sh` is row 3 and writes `$OUT/drive.txt`; `build-base.sh` builds what visitors get today.
 
 Run `parity.mjs` only when `diff -r` is not empty, which it will be once a consumer change moves CSS between files.
 While the portfolio's `production` still carries its own `:root` block, also run the tokens diff in

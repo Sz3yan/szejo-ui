@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "sy_only": {
+    "gate machinery": [
+      "scripts/merge-class",
+      "scripts/gate-protected",
+      "scripts/hygiene",
+      ".szejo/**",
+      ".hygiene-allow",
+      ".hygiene-roots",
+      ".githooks/**",
+      ".github/**",
+      "package.json",
+      "package-lock.json"
+    ],
+    "public look": [
+      "tokens.css",
+      "*.css",
+      "fonts/**",
+      "tailwind-preset.js"
+    ],
+    "verify skills and agent config": [
+      ".claude/**",
+      ".cursor/**",
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "env settings, secrets, tags": [
+      ".env*",
+      "*.env",
+      "*secret*",
+      "*tags*"
+    ]
+  }
+}
