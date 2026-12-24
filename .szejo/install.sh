@@ -6,16 +6,20 @@ for tool in node npm git; do
 done
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-portfolio="$root/../portfolio"
+consumer="$root/../szejo"
 
-if [ ! -e "$portfolio" ]; then
+if [ ! -e "$consumer" ] && [ -e "$root/../portfolio" ]; then
+  consumer="$root/../portfolio"
+fi
+
+if [ ! -e "$consumer" ]; then
   if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
-    gh repo clone Sz3yan/szejo "$portfolio"
+    gh repo clone Sz3yan/szejo "$consumer"
   else
-    GIT_TERMINAL_PROMPT=0 git clone https://github.com/Sz3yan/szejo.git "$portfolio"
+    GIT_TERMINAL_PROMPT=0 git clone https://github.com/Sz3yan/szejo.git "$consumer"
   fi
 fi
 
-if [ -f "$portfolio/scripts/cloud-setup" ]; then
-  bash "$portfolio/scripts/cloud-setup"
+if [ -f "$consumer/scripts/cloud-setup" ]; then
+  bash "$consumer/scripts/cloud-setup"
 fi

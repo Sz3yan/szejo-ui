@@ -6,8 +6,12 @@ for tool in node npm; do
 done
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-portfolio="$root/../portfolio"
+consumer="$root/../szejo"
 
-if [ -d "$portfolio" ] && [ ! -d "$portfolio/node_modules" ] && [ -f "$portfolio/scripts/cloud-setup" ]; then
-  bash "$portfolio/scripts/cloud-setup"
+if [ ! -d "$consumer" ] && [ -d "$root/../portfolio" ]; then
+  consumer="$root/../portfolio"
+fi
+
+if [ -d "$consumer" ] && [ ! -d "$consumer/node_modules" ] && [ -f "$consumer/scripts/cloud-setup" ]; then
+  bash "$consumer/scripts/cloud-setup"
 fi
