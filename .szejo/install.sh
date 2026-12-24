@@ -10,9 +10,9 @@ portfolio="$root/../portfolio"
 
 if [ ! -e "$portfolio" ]; then
   if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
-    gh repo clone Sz3yan/portfolio "$portfolio"
+    gh repo clone Sz3yan/szejo "$portfolio"
   else
-    GIT_TERMINAL_PROMPT=0 git clone https://github.com/Sz3yan/portfolio.git "$portfolio"
+    GIT_TERMINAL_PROMPT=0 git clone https://github.com/Sz3yan/szejo.git "$portfolio"
   fi
 fi
 
