@@ -1,0 +1,8 @@
+{
+  "name": "szejo-ui",
+  "repositoryDependencies": [
+    "github.com/Sz3yan/portfolio"
+  ],
+  "install": "bash .szejo/install.sh",
+  "start": "bash .szejo/start.sh"
+}
