@@ -226,7 +226,7 @@ class GateTests(Planted):
             with self.subTest(name=name):
                 write(self.repo, name, "gate gate-checks:\n\t@true\n")
                 commit(self.repo)
-                for command in (*GATES, ["scripts/gate", "run"]):
+                for command in ([".szejo/bin/szejo", "gate"], ["scripts/gate", "run"]):
                     self.assertIn(name, self.refused(command))
                 output = self.refused(["make", "-f", "Makefile", "gate"])
                 self.assertIn("at the repo root", output)
