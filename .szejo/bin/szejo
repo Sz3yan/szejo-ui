@@ -29,7 +29,7 @@ Usage: .szejo/bin/szejo <command>
   merge            merge this branch's PR if no protected path changed and checks are green
   help, -h, --help show this text
 
-SZEJO_PORTFOLIO_DIR   portfolio checkout (default ../portfolio)
+SZEJO_PORTFOLIO_DIR   portfolio checkout (default ../szejo, else ../portfolio)
 SZEJO_PORTFOLIO_REF   portfolio branch or full SHA to verify against (default production)
 VERIFY_OUT            evidence folder (default ~/verify-evidence)
 USAGE
@@ -73,7 +73,10 @@ gate() {
 }
 
 portfolio_dir() {
-  local dir=${SZEJO_PORTFOLIO_DIR:-$root/../portfolio}
+  local dir=${SZEJO_PORTFOLIO_DIR:-$root/../szejo}
+  if [ -z "${SZEJO_PORTFOLIO_DIR:-}" ] && [ ! -d "$dir" ] && [ -d "$root/../portfolio" ]; then
+    dir=$root/../portfolio
+  fi
   [ -d "$dir" ] || return 1
   (cd "$dir" && pwd)
 }

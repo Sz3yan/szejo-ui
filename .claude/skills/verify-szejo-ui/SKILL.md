@@ -41,7 +41,7 @@ Always waits for sy, whatever the rows say:
 S=.claude/skills/verify-szejo-ui/scripts
 HEAD_SHA=$(git rev-parse HEAD)
 OUT=${VERIFY_OUT:-$HOME/verify-evidence}/szejo-ui/$(date -u +%Y%m%dT%H%M%SZ)-${HEAD_SHA:0:7}
-PORTFOLIO=/path/to/a/portfolio/clone        # its origin is Sz3yan/portfolio
+PORTFOLIO=/path/to/a/portfolio/clone        # its origin is Sz3yan/szejo
 P=$PORTFOLIO/.claude/skills/verify-portfolio/scripts   # the consumer's own verify skill, with node_modules beside it
 mkdir -p "$OUT"
 $S/doctor.sh | tee "$OUT/doctor.txt"
