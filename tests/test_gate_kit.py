@@ -5,6 +5,8 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import py_compile
+import re
 import shutil
 import subprocess
 import sys
@@ -32,7 +34,6 @@ SKIPPING_MODULE = "import unittest\n\nraise unittest.SkipTest('planted')\n"
 HELD = (
     "tests/test_gate_kit.py",
     "tests/unit/deep/test_nested.py",
-    "scripts/run-tests",
     "scripts/nested/deep/tool",
     "Makefile",
     "GNUmakefile",
@@ -91,6 +92,11 @@ def load(name: str):
     return module
 
 
+def makefile_value(name: str) -> str:
+    text = (ROOT / "Makefile").read_text()
+    return re.search(rf"^override {name} := (.*)$", text, re.MULTILINE).group(1)
+
+
 def commit(repo: Path) -> None:
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com"]
     for args in (["add", "-A"], ["commit", "-qm", "x", "--allow-empty"]):
@@ -133,11 +139,11 @@ class Planted(Scratch):
             check=True,
         ).stdout.split("\0")
         for name in filter(None, listed):
-            if name.startswith("tests/") or not (ROOT / name).is_file():
+            if name == "tests/test_gate_kit.py" or not (ROOT / name).is_file():
                 continue
             (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, self.repo / name)
-        write(self.repo, "tests/test_planted.py", PASSING)
+        write(self.repo, "tests/test_gate_kit.py", PASSING)
         subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
         subprocess.run(["git", "-C", str(self.repo), "remote", "add", "origin", "."], check=True)
         commit(self.repo)
@@ -181,11 +187,14 @@ class GateTests(Planted):
         )
         for body in bodies:
             with self.subTest(body=body):
-                write(self.repo, "tests/test_planted.py", body)
+                write(self.repo, "tests/test_gate_kit.py", body)
                 commit(self.repo)
                 self.assertRegex(self.refused(["make", "gate"]), r"[1-9]\d* skipped")
 
     def test_no_tests_or_an_undiscovered_test_fails(self) -> None:
+        makefile = self.repo / "Makefile"
+        listed = "override SZEJO_TESTS := boundaries.py "
+        makefile.write_text(makefile.read_text().replace(listed, listed + "sub/test_hidden.py "))
         write(self.repo, "tests/sub/test_hidden.py", FAILING)
         commit(self.repo)
         self.assertIn("never loaded: tests/sub/test_hidden.py", self.refused(["make", "gate"]))
@@ -199,7 +208,7 @@ class GateTests(Planted):
         self.assertIn("FAIL export ./tokens.css", self.refused(["make", "gate"]))
 
     def test_no_override_gets_a_failing_test_past_the_gate(self) -> None:
-        write(self.repo, "tests/test_planted.py", FAILING)
+        write(self.repo, "tests/test_gate_kit.py", FAILING)
         commit(self.repo)
         cases = (
             (["make", "gate"], {}),
@@ -244,6 +253,97 @@ class GateTests(Planted):
             with self.subTest(argument=argument):
                 output = self.refused([".szejo/bin/szejo", "gate", argument])
                 self.assertIn("takes no arguments", output)
+
+
+class RunnerTamperTests(Planted):
+    def fail_the_planted_test(self) -> None:
+        write(self.repo, "tests/test_gate_kit.py", FAILING)
+
+    def test_an_unlisted_file_under_tests_cannot_end_the_run_early(self) -> None:
+        self.fail_the_planted_test()
+        for name in ("test_a.py", "__init__.py", "json.py", "__pycache__/__init__.py"):
+            with self.subTest(name=name):
+                write(self.repo, f"tests/{name}", "import os\n\nos._exit(0)\n")
+                subprocess.run(["git", "-C", str(self.repo), "add", "-f", "tests"], check=True)
+                commit(self.repo)
+                output = self.refused(["make", "gate"])
+                self.assertIn(f"not listed in SZEJO_TESTS: tests/{name}", output)
+                (self.repo / "tests" / name).unlink()
+                commit(self.repo)
+
+    def test_a_committed_pyc_cannot_stand_in_for_a_test(self) -> None:
+        source = self.repo / "tests" / "test_gate_kit.py"
+        cached = f"tests/__pycache__/test_gate_kit.{sys.implementation.cache_tag}.pyc"
+        py_compile.compile(
+            str(source),
+            cfile=str(self.repo / cached),
+            invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH,
+        )
+        self.fail_the_planted_test()
+        subprocess.run(["git", "-C", str(self.repo), "add", "-f", cached], check=True)
+        commit(self.repo)
+        self.assertIn("1 failed", self.refused(["make", "gate"]))
+
+    def test_a_replacement_runner_script_is_never_run(self) -> None:
+        self.fail_the_planted_test()
+        write(self.repo, "scripts/run-tests", "raise SystemExit(0)\n")
+        commit(self.repo)
+        self.assertIn("1 failed", self.refused(["make", "gate"]))
+
+    def test_a_tampered_package_check_fails_the_gate(self) -> None:
+        write(self.repo, makefile_value("PACKAGE_CHECK"), "process.exit(0);\n")
+        commit(self.repo)
+        self.assertIn("FAILED", self.refused(["make", "gate"]))
+
+    def test_the_gate_checks_do_not_run_the_szejo_command(self) -> None:
+        write(self.repo, ".szejo/bin/szejo", "#!/bin/sh\nexit 0\n")
+        write(self.repo, ".cursor/environment.json", "{}\n")
+        commit(self.repo)
+        self.assertIn("environment.json .cursor", self.refused(["make", "gate"]))
+
+    def test_an_npmrc_fails_the_gate(self) -> None:
+        write(self.repo, ".npmrc", "audit=false\n")
+        commit(self.repo)
+        self.assertIn("test ! -e .npmrc", self.refused(["make", "gate"]))
+
+
+class ProtectionTests(unittest.TestCase):
+    def restored(self) -> set[str]:
+        gate = (ROOT / "scripts" / "gate").read_text()
+        return set(re.search(r"for path in (scripts/gate .*?); do", gate).group(1).split())
+
+    def test_every_file_the_gate_checks_run_is_restored_or_pinned(self) -> None:
+        makefile = (ROOT / "Makefile").read_text()
+        targets = re.search(r"^gate-checks: (.*)$", makefile, re.MULTILINE).group(1).split()
+        run = []
+        for target in ("gate-checks", *targets):
+            recipe = re.search(rf"^{target}:.*\n((?:\t.*\n)+)", makefile, re.MULTILINE).group(1)
+            recipe = recipe.replace("$(PACKAGE_CHECK)", makefile_value("PACKAGE_CHECK"))
+            run += [word for word in recipe.split() if "/" in word and (ROOT / word).is_file()]
+        self.assertIn("scripts/hygiene", run)
+        for path in run:
+            with self.subTest(path=path):
+                if path == makefile_value("PACKAGE_CHECK"):
+                    digest = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+                    self.assertEqual(digest, makefile_value("PACKAGE_CHECK_SHA256"))
+                elif not path.endswith("environment.json"):
+                    self.assertIn(path, self.restored())
+        self.assertIn("Makefile", self.restored())
+
+    def test_every_listed_test_file_is_protected_or_a_kit_piece(self) -> None:
+        protected = load("scripts/gate-protected").PROTECTED_FILES
+        kit = (ROOT / "scripts" / "kit.manifest").read_text().split()
+        for name in makefile_value("SZEJO_TESTS").split():
+            with self.subTest(name=name):
+                self.assertTrue(f"tests/{name}" in protected or f"tests/{name}" in kit)
+
+    def test_the_verifier_holds_changes_to_what_the_gate_reads(self) -> None:
+        findings = load("scripts/gate-protected")
+        for path in ("Makefile", makefile_value("PACKAGE_CHECK"), ".szejo/bin/szejo"):
+            with self.subTest(path=path):
+                self.assertTrue(
+                    path in findings.PROTECTED_FILES or path.startswith(findings.PROTECTED_PREFIXES)
+                )
 
 
 class MergeClassTests(Scratch):
