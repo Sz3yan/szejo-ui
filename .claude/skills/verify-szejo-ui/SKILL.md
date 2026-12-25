@@ -49,7 +49,7 @@ node $S/check.mjs . | tee "$OUT/check.txt"
 $S/consumer.sh "$HEAD_SHA" "$PORTFOLIO" production "$OUT"
 ```
 
-`PORTFOLIO` is a clone whose origin is Sz3yan/portfolio, and `P` is that consumer's own verify skill, with
+`PORTFOLIO` is a clone whose origin is Sz3yan/szejo, and `P` is that consumer's own verify skill, with
 `node_modules` beside it. To verify a stacked consumer PR, give `consumer.sh` its branch in place of `production`.
 
 Ready means `doctor.sh` prints no `FAIL`: above all, GitHub serves the head commit's tarball, or no consumer can

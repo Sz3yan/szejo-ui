@@ -7,7 +7,7 @@ proving.
 
 - This checkout at the PR's head SHA, pushed: `$S/doctor.sh` prints no `FAIL`.
 - `$S`, `$OUT`, `$PORTFOLIO` and `$P` are set as in `SKILL.md` Launch.
-- A consumer clone with its own verify skill. Today that is the portfolio (`Sz3yan/portfolio`). Atlas joins when it
+- A consumer clone with its own verify skill. Today that is the portfolio (`Sz3yan/szejo`). Atlas joins when it
   imports `tailwind-preset.js`; add it here then.
 - No browser is assumed. Steps that need Playwright's Chromium say so.
 
