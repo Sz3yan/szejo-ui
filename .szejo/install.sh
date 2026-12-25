@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-for tool in node npm git; do
+for tool in node npm git make python3; do
   command -v "$tool" >/dev/null || { echo "install: $tool is missing from PATH" >&2; exit 1; }
 done
 

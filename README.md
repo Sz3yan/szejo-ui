@@ -63,6 +63,10 @@ Copy `tokens.css`, `szejo.css` and the `fonts/` folder from a tag into the app. 
 
 ## Check a change
 
+`.szejo/bin/szejo gate` (the same as `make gate`) runs on a clean tree: `scripts/hygiene`, the package check, the
+tests in `tests/` and gitleaks. A skipped test fails it. It needs `make`, `node`, `npm` and Python 3.11 or newer.
+`make check-kit` checks that the shared gate kit matches the pinned `szejo-build` commit.
+
 The portfolio imports szejo-ui, so a change here is checked by building the portfolio with it. Follow
 `.claude/skills/verify-szejo-ui/SKILL.md`; in short, from this folder at a pushed commit:
 

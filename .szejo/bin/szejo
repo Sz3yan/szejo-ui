@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset MAKEFLAGS MAKEOVERRIDES MFLAGS GNUMAKEFLAGS MAKEFILES
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
@@ -22,7 +23,8 @@ Usage: .szejo/bin/szejo <command>
 
   env sync         copy .szejo/environment.json to .cursor/environment.json
   env check        fail if the two files differ
-  gate             env check, package check, scripts/hygiene
+  gate             make gate on a clean tree: hygiene, package check, tests with no skips,
+                   env check, gitleaks
   check [--local]  gate, then verify HEAD in the portfolio; --local passes on the gate
                    alone when the portfolio is absent or HEAD is unpushed
   shots            run the portfolio's screenshots
@@ -48,13 +50,18 @@ env_check() {
   echo "env check: ok"
 }
 
+no_stray_makefile() {
+  local stray
+  stray=$(find . -maxdepth 1 \( -iname makefile -o -iname gnumakefile \) ! -name Makefile) || return 1
+  if [ -n "$stray" ]; then
+    printf 'szejo: remove these, make would read them instead of Makefile:\n%s\n' "$stray" >&2
+    return 1
+  fi
+}
+
 gate() {
-  local fails=0
-  env_check || fails=$((fails + 1))
-  node "$verify/check.mjs" . || fails=$((fails + 1))
-  python3 -I scripts/hygiene || fails=$((fails + 1))
-  echo "gate: $fails failure(s)"
-  [ "$fails" = 0 ]
+  no_stray_makefile || return 1
+  make -f Makefile gate
 }
 
 portfolio_dir() {
@@ -181,7 +188,10 @@ case "${1:-help}" in
       *) die "env: use env sync or env check" ;;
     esac
     ;;
-  gate) gate ;;
+  gate)
+    [ $# -eq 1 ] || die "gate: takes no arguments"
+    gate
+    ;;
   check) check "${2:-}" ;;
   shots) shots ;;
   merge) merge ;;

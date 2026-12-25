@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage="usage: scripts/kit-sync <szejo-build commit or tag> [--check]"
+ref="${1:?$usage}"
+mode="${2:-sync}"
+source="https://github.com/Sz3yan/szejo-build"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+pieces=(
+  scripts/gate
+  scripts/gate-protected
+  scripts/merge-class
+  scripts/hygiene
+  scripts/mypy-ratchet
+  scripts/edit-check
+  scripts/verify-bootstrap
+  scripts/cloud-docker-build
+  tests/boundaries.py
+)
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+git -C "$work" init -q
+git -C "$work" fetch -q --depth 1 "$source" "$ref"
+commit="$(git -C "$work" rev-parse FETCH_HEAD)"
+git -C "$work" archive FETCH_HEAD -- "${pieces[@]}" | tar -x -C "$work"
+{
+  printf 'szejo-build %s %s\n' "$ref" "$commit"
+  (cd "$work" && sha256sum "${pieces[@]}")
+} > "$work/kit.manifest"
+
+case "$mode" in
+  --check)
+    if diff -u "$root/scripts/kit.manifest" "$work/kit.manifest"; then
+      echo "kit-sync: scripts/kit.manifest matches szejo-build $ref ($commit)"
+    else
+      echo "kit-sync: scripts/kit.manifest does not match szejo-build $ref; run make kit-sync" >&2
+      exit 1
+    fi
+    ;;
+  sync)
+    for piece in "${pieces[@]}"; do
+      cp -p "$work/$piece" "$root/$piece"
+    done
+    cp "$work/kit.manifest" "$root/scripts/kit.manifest"
+    echo "kit-sync: the kit is szejo-build $ref ($commit)"
+    ;;
+  *)
+    echo "$usage" >&2
+    exit 2
+    ;;
+esac
