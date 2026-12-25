@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Install a szejo-ui commit into a consumer app the way its deploy does, and build it.
-# Usage: consumer.sh <szejo-ui-full-sha> <consumer-repo> <consumer-ref> <out>
-#   <consumer-ref> is a branch (fetched from origin) or a full SHA. Leaves a worktree at <out>/consumer with
-#   node_modules and dist/ for the consumer's own drive and parity scripts; remove it with
-#   git -C <consumer-repo> worktree remove --force <out>/consumer.
-# Writes <out>/consumer.txt (one ok/FAIL line per check), <out>/consumer-npm-ci.txt, -check.txt, -build.txt.
-# Exit 0 all ok, 1 a FAIL.
 set -uo pipefail
 sha=$1
 repo=$(cd "$2" && pwd)
@@ -27,7 +20,6 @@ echo "consumer: $(basename "$repo") at $at, szejo-ui $sha" | tee -a "$log"
 
 pin=$(node -p "require('./package.json').dependencies['szejo-ui'] ?? ''")
 if [ "${pin##*#}" != "$sha" ]; then
-  # Move the pin the way a consumer PR would: package.json and the lock, resolved over HTTPS.
   npm pkg set "dependencies.szejo-ui=github:Sz3yan/szejo-ui#$sha"
   GIT_SSH_COMMAND=false npm install --no-audit --no-fund > "$out/consumer-npm-install.txt" 2>&1
   row "$([ $? = 0 ] && echo ok || echo FAIL)" "re-pin szejo-ui from '$pin' (npm install, SSH disabled)"
@@ -38,7 +30,6 @@ row "$([ $? = 0 ] && echo ok || echo FAIL)" "npm ci with SSH disabled"
 locked=$(node -p "require('./package-lock.json').packages['node_modules/szejo-ui']?.resolved ?? ''")
 row "$([ "${locked##*#}" = "$sha" ] && echo ok || echo FAIL)" "lock pins szejo-ui to $sha (npm fetches the tarball over HTTPS; SSH was off)"
 
-# The installed package is the commit's files, byte for byte.
 n=0; bad=""
 while IFS= read -r f; do
   n=$((n + 1))
@@ -46,7 +37,6 @@ while IFS= read -r f; do
 done < <(cd node_modules/szejo-ui && find . -type f | sed 's|^\./||' | sort)
 row "$([ -z "$bad" ] && echo ok || echo FAIL)" "$n installed files equal git show $sha:<file>${bad:+ (differ:$bad)}"
 
-# Every export resolves from the consumer, through package.json "exports", to an installed file; JS exports import.
 node --input-type=module -e '
   import { existsSync, readFileSync } from "node:fs";
   import { fileURLToPath } from "node:url";

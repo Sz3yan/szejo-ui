@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+unset MAKEFLAGS MAKEOVERRIDES MFLAGS GNUMAKEFLAGS MAKEFILES
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
@@ -7,9 +8,9 @@ cd "$root"
 source_env=.szejo/environment.json
 cursor_env=.cursor/environment.json
 verify=.claude/skills/verify-szejo-ui/scripts
-protected='^(\.szejo/|\.cursor/|\.claude/skills/verify-szejo-ui/|fonts/|tokens\.css$|szejo\.css$|tailwind-preset\.js$|package\.json$)'
 worktree_repo=
 worktree=
+trusted=
 
 die() {
   echo "szejo: $*" >&2
@@ -22,11 +23,12 @@ Usage: .szejo/bin/szejo <command>
 
   env sync         copy .szejo/environment.json to .cursor/environment.json
   env check        fail if the two files differ
-  gate             env check, package check, no comment lines in .szejo shell scripts
+  gate             make gate on a clean tree: hygiene, package check, tests with no skips,
+                   env check, gitleaks
   check [--local]  gate, then verify HEAD in the portfolio; --local passes on the gate
                    alone when the portfolio is absent or HEAD is unpushed
   shots            run the portfolio's screenshots
-  merge            merge this branch's PR if no protected path changed and checks are green
+  merge            merge this branch's PR when checks are green; exit 3 if it waits for sy
   help, -h, --help show this text
 
 SZEJO_PORTFOLIO_DIR   portfolio checkout (default ../szejo, else ../portfolio)
@@ -48,28 +50,18 @@ env_check() {
   echo "env check: ok"
 }
 
-no_comments() {
-  local file first found=0 lines
-  while IFS= read -r file; do
-    first=$(head -n 1 "$file")
-    [[ $file == *.sh || $first == '#!'* ]] || continue
-    lines=$(awk '/^[[:space:]]*#/ && !(NR == 1 && $0 == "#!/usr/bin/env bash") { print FILENAME ":" FNR ": " $0 }' "$file")
-    if [ -n "$lines" ]; then
-      echo "$lines" >&2
-      found=1
-    fi
-  done < <(find .szejo -type f | sort)
-  [ "$found" = 0 ] || { echo "comments: comment lines found in .szejo shell scripts" >&2; return 1; }
-  echo "comments: ok"
+no_stray_makefile() {
+  local stray
+  stray=$(find . -maxdepth 1 \( -iname makefile -o -iname gnumakefile \) ! -name Makefile) || return 1
+  if [ -n "$stray" ]; then
+    printf 'szejo: remove these, make would read them instead of Makefile:\n%s\n' "$stray" >&2
+    return 1
+  fi
 }
 
 gate() {
-  local fails=0
-  env_check || fails=$((fails + 1))
-  node "$verify/check.mjs" . || fails=$((fails + 1))
-  no_comments || fails=$((fails + 1))
-  echo "gate: $fails failure(s)"
-  [ "$fails" = 0 ]
+  no_stray_makefile || return 1
+  make -f Makefile gate
 }
 
 portfolio_dir() {
@@ -88,6 +80,43 @@ has_chromium() {
 remove_worktree() {
   [ -n "$worktree" ] && [ -d "$worktree" ] || return 0
   git -C "$worktree_repo" worktree remove --force "$worktree"
+}
+
+run_tests() {
+  local dir=$1 log=$2
+  (cd "$dir" && npm test) 2>&1 | tee "$log"
+  if grep -qE '^ *[1-9][0-9]* (skipped|did not run|flaky)' "$log"; then
+    die "npm test: tests were skipped, did not run or were flaky"
+  fi
+  echo "npm test: ok"
+}
+
+classify() {
+  local head=$1 base=origin/main code=0 waits=0
+  trusted=$(mktemp -d)
+  trap 'rm -rf "$trusted"' EXIT
+  if ! { git show "$base:scripts/merge-class" > "$trusted/merge-class" &&
+    git show "$base:scripts/gate-protected" > "$trusted/gate-protected" &&
+    git show "$base:.szejo/merge-class.json" > "$trusted/merge-class.json"; } 2>/dev/null; then
+    echo "WAITS-FOR-SY: main has no merge kit yet, so sy merges this PR on GitHub"
+    exit 3
+  fi
+  python3 -I "$trusted/merge-class" "$base" "$head" "$trusted/merge-class.json" || code=$?
+  case $code in
+    0) ;;
+    3) waits=1 ;;
+    *) die "merge: merge-class failed with exit $code" ;;
+  esac
+  code=0
+  python3 -I "$trusted/gate-protected" "$base" "$head" || code=$?
+  case $code in
+    0) ;;
+    3) waits=1 ;;
+    *) die "merge: gate-protected failed with exit $code" ;;
+  esac
+  [ "$waits" = 0 ] || exit 3
+  rm -rf "$trusted"
+  trap - EXIT
 }
 
 skip() {
@@ -120,10 +149,11 @@ check() {
     node "$scripts/parity.mjs" "$out/base/dist" "$out/consumer/dist" 2>&1 | tee "$out/parity.txt"
   fi
   if has_chromium "$out/consumer"; then
-    (cd "$out/consumer" && npm test) 2>&1 | tee "$out/consumer-test.txt"
-    echo "npm test: ok"
-  else
+    run_tests "$out/consumer" "$out/consumer-test.txt"
+  elif [ "$mode" = --local ]; then
     echo "npm test: not run: no browser"
+  else
+    die "npm test: not run: no browser"
   fi
   echo "check: ok, evidence in $out"
 }
@@ -136,7 +166,7 @@ shots() {
 }
 
 merge() {
-  local number state draft base head changed blocked
+  local number state draft base head
   command -v gh >/dev/null || die "merge: gh is missing"
   IFS=$'\t' read -r number state draft base head < <(gh pr view --json number,state,isDraft,baseRefName,headRefOid --jq '[.number, .state, .isDraft, .baseRefName, .headRefOid] | @tsv') || die "merge: no PR for this branch"
   [ "$state" = OPEN ] || die "merge: PR #$number is $state"
@@ -144,10 +174,7 @@ merge() {
   [ "$base" = main ] || die "merge: PR #$number targets $base, not main"
   [ "$head" = "$(git rev-parse HEAD)" ] || die "merge: local HEAD differs from the head of PR #$number"
   git fetch -q origin main || die "merge: cannot fetch main"
-  changed=$(git diff --name-only --no-renames "origin/main...$head") || die "merge: cannot list the changed files"
-  blocked=$(grep -E "$protected" <<< "$changed" || true)
-  [ -z "$blocked" ] || die "merge: PR #$number waits for sy to merge on GitHub; protected paths changed:
-$blocked"
+  classify "$head"
   gh pr checks "$number" || die "merge: checks on PR #$number are not all green"
   check
   gh pr merge "$number" --merge --match-head-commit "$head"
@@ -161,7 +188,10 @@ case "${1:-help}" in
       *) die "env: use env sync or env check" ;;
     esac
     ;;
-  gate) gate ;;
+  gate)
+    [ $# -eq 1 ] || die "gate: takes no arguments"
+    gate
+    ;;
   check) check "${2:-}" ;;
   shots) shots ;;
   merge) merge ;;

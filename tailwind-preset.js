@@ -1,8 +1,3 @@
-// Tailwind 3 preset: Tailwind's colours, fonts, type sizes, radii, spacing, shadows and easing read the variables in
-// tokens.css, so a Tailwind app gets the portfolio's look and follows its light and dark themes.
-// Use: presets: [require('szejo-ui/tailwind-preset.js')], and import szejo-ui/tokens.css and
-// szejo-ui/fonts/inter-tight.css in the app's CSS. The colours are plain var()s, so Tailwind's opacity modifiers
-// (bg-fg/50) don't apply to them; use color-mix() as the portfolio does.
 const space = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`space-${n}`, `var(--space-${n})`]));
 
 module.exports = {

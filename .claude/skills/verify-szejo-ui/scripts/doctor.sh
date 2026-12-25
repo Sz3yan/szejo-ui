@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Read-only: is this checkout worth verifying? Usage: doctor.sh   (from the szejo-ui root). Exit 1 on a FAIL.
 set -uo pipefail
 fails=0
 row() {

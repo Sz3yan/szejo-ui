@@ -18,8 +18,8 @@ then `@import 'szejo-ui/tokens.css'` in CSS or `import 'szejo-ui/tokens.css'` in
 ## Driving it with check.mjs and the consumer
 
 ```sh
-node $S/check.mjs . | tee "$OUT/check.txt"          # "export ./x -> x exists and ships" per export
-$S/consumer.sh "$HEAD_SHA" "$PORTFOLIO" <ref> "$OUT"  # consumer.txt
+node $S/check.mjs . | tee "$OUT/check.txt"
+$S/consumer.sh "$HEAD_SHA" "$PORTFOLIO" <ref> "$OUT"
 ```
 
 Pass: `check.mjs` exit 0; `consumer.txt` ends `consumer: 0 FAIL` with `npm ci with SSH disabled`, `N installed files

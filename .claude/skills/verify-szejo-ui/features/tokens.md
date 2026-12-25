@@ -18,12 +18,14 @@ with `var(--name)`.
 ## Driving it with check.mjs and the consumer
 
 ```sh
-node $S/check.mjs .                                   # "<file>: every var() it reads is defined"
-# While the portfolio's production branch still carries its own :root block, the two must match:
+node $S/check.mjs .
 git -C "$PORTFOLIO" fetch -q origin production
 git -C "$PORTFOLIO" show FETCH_HEAD:src/styles/global.css | awk '/---------- base/{exit} 1' | sed '$d' \
   | diff - tokens.css > "$OUT/tokens-diff.txt" && echo TOKENS MATCH
 ```
+
+While the portfolio's production branch still carries its own `:root` block, the two must match apart from
+comments.
 
 Once the portfolio's production imports `szejo-ui/tokens.css` (its `global.css` has no `:root` block), the awk diff
 no longer applies: [Consumer look](./consumer-look.md) is the proof that tokens match what the portfolio ships.

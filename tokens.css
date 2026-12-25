@@ -1,11 +1,9 @@
-/* ---------- tokens ---------- */
 :root {
   --font: 'Inter Tight Variable', 'Inter Tight', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* type: three sizes */
-  --fs-sm: 0.8125rem; /* 13 */
-  --fs-md: 1rem; /* 16 */
-  --fs-lg: clamp(1.625rem, 1.1rem + 1.9vw, 2.625rem); /* 26 → 42 */
+  --fs-sm: 0.8125rem;
+  --fs-md: 1rem;
+  --fs-lg: clamp(1.625rem, 1.1rem + 1.9vw, 2.625rem);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -26,20 +24,17 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* light */
-  /* Light: warm paper rgb(252 248 246), with soft glows of the same warm hue. */
   --bg: rgb(252 248 246);
   --ambient: oklch(0.9 0.06 40 / 0.55);
   --bg-elev: #ffffff;
   --fg: #141416;
-  --fg-muted: #5d5c63; /* 6.1:1 on --bg */
+  --fg-muted: #5d5c63;
   --fg-faint: #8a8990;
   --line: rgb(20 20 22 / 0.08);
   --line-strong: rgb(20 20 22 / 0.14);
   --shadow-soft: 0 1px 1px rgb(20 20 30 / 0.04), 0 8px 24px -8px rgb(20 20 30 / 0.12);
   --shadow-float: 0 1px 2px rgb(20 20 30 / 0.06), 0 18px 50px -12px rgb(20 20 30 / 0.28);
 
-  /* glass material (DOM side; the hero's WebGL pass draws real refraction under the blurb) */
   --glass-bg: rgb(255 255 255 / 0.62);
   --glass-bg-strong: rgb(255 255 255 / 0.8);
   --glass-rim: rgb(255 255 255 / 0.7);
@@ -65,7 +60,7 @@
   --ambient: oklch(0.32 0.06 255 / 0.35);
   --bg-elev: #16171a;
   --fg: #f1f1f3;
-  --fg-muted: #a4a4ad; /* 8:1 on --bg */
+  --fg-muted: #a4a4ad;
   --fg-faint: #75757e;
   --line: rgb(255 255 255 / 0.08);
   --line-strong: rgb(255 255 255 / 0.15);
